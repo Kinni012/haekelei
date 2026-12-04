@@ -8,6 +8,7 @@ const imageExtensions = /\.(jpg|jpeg|png|gif|webp|avif)$/i;
 const videoExtensions = /\.(mp4|webm|ogg|mov)$/i;
 const textExtensions = /\.(txt|md)$/i;
 const imagesBase = path.join(process.cwd(), 'public', 'images');
+const fileNameCollator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 
 type GalleryItem =
   | { kind: 'image'; src: string }
@@ -18,7 +19,7 @@ function getMediaFromFolder(folderName: string): GalleryItem[] {
   try {
     const files = fs.readdirSync(dir);
     return files
-      .sort()
+      .sort(fileNameCollator.compare)
       .flatMap((f) => {
         const src = `/images/${folderName}/${f}`;
         if (imageExtensions.test(f)) return [{ kind: 'image', src } as const];
@@ -53,6 +54,7 @@ const categories = [
   { id: 'Pflanzen', label: 'Pflanzen' },
   { id: 'Tiere', label: 'Tiere' },
   { id: 'Mobile', label: 'Mobile' },
+  { id: 'Weihnachten', label: 'Weihnachten' },
 ] as const;
 
 const galleryByCategory: Record<string, GalleryItem[]> = {};

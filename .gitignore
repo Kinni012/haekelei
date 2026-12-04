@@ -1,6 +1,9 @@
 # build output
 dist/
 
+# original photos archived by scripts/convert-images.mjs (not deployed)
+originals/
+
 # dependencies
 node_modules/
 

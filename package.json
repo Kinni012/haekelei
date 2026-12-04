@@ -8,9 +8,13 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "images": "node scripts/convert-images.mjs",
     "deploy": "npm run build"
   },
   "dependencies": {
     "astro": "^4.16.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.33.5"
   }
 }

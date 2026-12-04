@@ -6,13 +6,14 @@ import { getLqip } from '../lib/lqip';
 
 const imagesDir = path.join(process.cwd(), 'public', 'images');
 const imageExtensions = /\.(jpg|jpeg|png|gif|webp|avif)$/i;
+const fileNameCollator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 
 let images: string[] = [];
 try {
   const files = fs.readdirSync(imagesDir);
   images = files
     .filter((f) => imageExtensions.test(f))
-    .sort()
+    .sort(fileNameCollator.compare)
     .map((f) => `/images/${f}`);
 } catch {
   // public/images doesn't exist or isn't readable
