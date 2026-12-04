@@ -163,13 +163,24 @@ const previewBySrc: Record<string, string> = Object.fromEntries(
 
       try {
         const response = await fetch(`/images/${activeCategory}/intro.txt`, { cache: 'no-store' });
-        if (!response.ok) {
+        const contentType = response.headers.get('content-type') ?? '';
+        // Some hosts (e.g. Cloudflare Pages with SPA fallback) answer missing
+        // files with 200 + the index page instead of a 404. Treat that as
+        // "no intro" so the whole HTML document never shows up as text.
+        if (!response.ok || contentType.includes('text/html')) {
           intro.innerHTML = '';
           intro.hidden = true;
           return;
         }
 
-        const paragraphs = parseParagraphs(await response.text());
+        const text = await response.text();
+        if (text.trimStart().startsWith('<')) {
+          intro.innerHTML = '';
+          intro.hidden = true;
+          return;
+        }
+
+        const paragraphs = parseParagraphs(text);
         if (paragraphs.length === 0) {
           intro.innerHTML = '';
           intro.hidden = true;
