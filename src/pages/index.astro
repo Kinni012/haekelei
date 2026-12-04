@@ -137,6 +137,8 @@ const previewBySrc: Record<string, string> = Object.fromEntries(
   </main>
 
   <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Bild vergrößert">
+    <button type="button" class="lightbox-nav lightbox-prev" aria-label="Vorheriges Bild" hidden>&lsaquo;</button>
+    <button type="button" class="lightbox-nav lightbox-next" aria-label="Nächstes Bild" hidden>&rsaquo;</button>
     <button type="button" class="lightbox-close" aria-label="Schließen">&times;</button>
     <img class="lightbox-img" src="" alt="" />
   </div>
@@ -174,7 +176,9 @@ const previewBySrc: Record<string, string> = Object.fromEntries(
         }
 
         const text = await response.text();
-        if (text.trimStart().startsWith('<')) {
+        // Only reject an actual HTML document (the SPA fallback), so intro
+        // text may still start with "<" or an emoji without being hidden.
+        if (/^\s*<(?:!doctype|html)\b/i.test(text)) {
           intro.innerHTML = '';
           intro.hidden = true;
           return;
@@ -312,11 +316,29 @@ const previewBySrc: Record<string, string> = Object.fromEntries(
     const lightbox = document.getElementById('lightbox');
     const lightboxImg = lightbox?.querySelector('.lightbox-img') as HTMLImageElement;
     const lightboxClose = lightbox?.querySelector('.lightbox-close');
+    const lightboxPrev = lightbox?.querySelector('.lightbox-prev');
+    const lightboxNext = lightbox?.querySelector('.lightbox-next');
 
-    function openLightbox(src: string, preview?: string) {
+    type LightboxItem = { src: string; preview: string };
+    let lightboxItems: LightboxItem[] = [];
+    let lightboxIndex = 0;
+
+    function showLightboxItem(index: number) {
+      if (!lightboxImg || lightboxItems.length === 0) return;
+      const total = lightboxItems.length;
+      lightboxIndex = ((index % total) + total) % total;
+      const item = lightboxItems[lightboxIndex];
+      lightboxImg.style.backgroundImage = item.preview;
+      lightboxImg.src = item.src;
+      const multiple = total > 1;
+      if (lightboxPrev) lightboxPrev.hidden = !multiple;
+      if (lightboxNext) lightboxNext.hidden = !multiple;
+    }
+
+    function openLightbox(items: LightboxItem[], index: number) {
       if (!lightbox || !lightboxImg) return;
-      lightboxImg.style.backgroundImage = preview ?? '';
-      lightboxImg.src = src;
+      lightboxItems = items;
+      showLightboxItem(index);
       lightbox.hidden = false;
       document.body.style.overflow = 'hidden';
       lightboxClose?.focus();
@@ -330,14 +352,43 @@ const previewBySrc: Record<string, string> = Object.fromEntries(
         lightboxImg.src = '';
         lightboxImg.style.backgroundImage = '';
       }
+      lightboxItems = [];
+    }
+
+    function stepLightbox(delta: number) {
+      if (lightboxItems.length === 0) return;
+      showLightboxItem(lightboxIndex + delta);
     }
 
     document.querySelectorAll('.gallery-item').forEach((btn) => {
       btn.addEventListener('click', () => {
         const src = (btn as HTMLButtonElement).dataset.src;
-        const preview = (btn.querySelector('img') as HTMLImageElement | null)?.style.backgroundImage;
-        if (src) openLightbox(src, preview);
+        if (!src) return;
+
+        // Next/previous only cycles through the images of the category the
+        // lightbox was opened from (videos have no data-src and are skipped).
+        const panel = btn.closest('.gallery-panel');
+        const items: LightboxItem[] = [];
+        panel?.querySelectorAll('.gallery-item[data-src]').forEach((el) => {
+          const itemSrc = (el as HTMLElement).dataset.src;
+          if (!itemSrc) return;
+          const preview = (el.querySelector('img') as HTMLImageElement | null)?.style.backgroundImage ?? '';
+          items.push({ src: itemSrc, preview });
+        });
+
+        const index = items.findIndex((item) => item.src === src);
+        openLightbox(items, index < 0 ? 0 : index);
       });
+    });
+
+    lightboxPrev?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepLightbox(-1);
+    });
+
+    lightboxNext?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepLightbox(1);
     });
 
     lightbox?.addEventListener('click', (e) => {
@@ -345,7 +396,16 @@ const previewBySrc: Record<string, string> = Object.fromEntries(
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && lightbox && !lightbox.hidden) closeLightbox();
+      if (!lightbox || lightbox.hidden) return;
+      if (e.key === 'Escape') {
+        closeLightbox();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepLightbox(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepLightbox(1);
+      }
     });
   </script>
 
@@ -513,6 +573,42 @@ const previewBySrc: Record<string, string> = Object.fromEntries(
       background: rgba(255, 255, 255, 0.35);
     }
 
+    .lightbox-nav {
+      position: absolute;
+      top: 50%;
+      z-index: 1;
+      width: 3rem;
+      height: 3rem;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 2rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateY(-50%);
+      transition: background 0.15s;
+    }
+
+    .lightbox-nav:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .lightbox-nav[hidden] {
+      display: none !important;
+    }
+
+    .lightbox-prev {
+      left: 1rem;
+    }
+
+    .lightbox-next {
+      right: 1rem;
+    }
+
     .back-hint {
       position: fixed;
       left: 50%;
@@ -553,6 +649,20 @@ const previewBySrc: Record<string, string> = Object.fromEntries(
 
       .menu-btn {
         flex: 1 1 auto;
+      }
+
+      .lightbox-nav {
+        width: 2.5rem;
+        height: 2.5rem;
+        font-size: 1.6rem;
+      }
+
+      .lightbox-prev {
+        left: 0.5rem;
+      }
+
+      .lightbox-next {
+        right: 0.5rem;
       }
     }
   </style>
