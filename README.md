@@ -20,21 +20,18 @@ Eine Website gebaut mit [Astro](https://astro.build).
 
 ## Bilder
 
-Neue Fotos in den passenden Ordner unter `public/images/<Kategorie>/` legen
-(z. B. `public/images/Weihnachten/`) und danach optimieren:
+Neue Fotos in den passenden Ordner unter `originals/<Kategorie>/` legen
+(z. B. `originals/Weihnachten/`) und dann `originals/Bilder-aktualisieren.cmd`
+doppelklicken (oder `npm run images:sync`). Das Skript erzeugt daraus
+WebP-Dateien unter `public/images/<Kategorie>/` (max. 1920 px, EXIF-Drehung
+wird übernommen). Videos werden unverändert kopiert, die Originale bleiben
+unangetastet und es wird nichts gelöscht.
 
-```sh
-npm run images
-```
-
-Das Skript wandelt alle Bilder in WebP um (max. 1920 px, EXIF-Drehung wird
-übernommen) und verschiebt die unveränderten Originale nach `originals/`.
-Dieser Ordner ist per `.gitignore` ausgeschlossen und wird nicht deployt,
-die Fotos bleiben also lokal im Projekt erhalten.
-
-- `npm run images -- --dry-run` – nur anzeigen, was passieren würde
-- `npm run images -- --max=1600 --quality=80` – Größe/Qualität anpassen
-- Erneutes Ausführen ist ungefährlich: bereits optimierte Bilder werden übersprungen.
+- `npm run images:sync -- --dry-run` – nur anzeigen, was passieren würde
+- `npm run images:sync -- --force` – alles neu konvertieren
+- `npm run images` – einmaliger Import: optimiert Fotos, die direkt in
+  `public/images/` liegen, und verschiebt die Originale nach `originals/`.
+- Erneutes Ausführen ist ungefährlich: unveränderte Dateien werden übersprungen.
 
 ## Nächste Schritte
 

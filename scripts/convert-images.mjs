@@ -109,6 +109,9 @@ for (const file of files) {
 
     if (dryRun) {
       console.log(`plan  ${rel} -> ${path.basename(target)}  ${human(before)} -> ${human(buffer.length)}  (${dimensions})`);
+      converted += 1;
+      beforeBytes += before;
+      afterBytes += buffer.length;
       continue;
     }
 

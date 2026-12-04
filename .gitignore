@@ -1,8 +1,10 @@
 # build output
 dist/
 
-# original photos archived by scripts/convert-images.mjs (not deployed)
-originals/
+# original photos are the source archive (not deployed); helper files stay tracked
+originals/*
+# !originals/Bilder-aktualisieren.cmd
+# !originals/LIESMICH.txt
 
 # dependencies
 node_modules/

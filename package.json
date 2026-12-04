@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "images": "node scripts/convert-images.mjs",
+    "images:sync": "node scripts/sync-originals.mjs",
     "deploy": "npm run build"
   },
   "dependencies": {
